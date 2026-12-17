@@ -1,4 +1,4 @@
 - insert:
-    - id: auto-task
-      name: 'dsh-auto-task'
+    - id: easy-schedule
+      name: 'dsh-easy-schedule'
       config: {}

@@ -11,11 +11,11 @@
  * schedule service) is reached through the Cordis context, so the bundle
  * works as a workspace-linked profile package without harness-package
  * resolution.
- * @module @local/auto-task
+ * @module @local/easy-schedule
  */
 
 /** Plugin name registered with the Loader. */
-const name = "auto-task";
+const name = "easy-schedule";
 /** Host services this plugin consumes; the plugin stays inert without them. */
 const inject = ["tools"];
 
@@ -388,6 +388,7 @@ const ITEM_ERROR_CODES = [
 	"invalid_rule",
 	"invalid_time_zone",
 	"not_future",
+	"time_out_of_range",
 	"frequency_too_high",
 	"schedule_not_found",
 	"schedule_conflict",
@@ -566,6 +567,18 @@ function itemError(error, index) {
 	return { index, ok: false, code: "internal_error", message: "该任务未能创建。" };
 }
 
+/**
+ * DSH 0.3 schedule.edit reports a missing task or an optimistic-lock conflict
+ * as a non-throwing result ({ id, code }) instead of a thrown error. Convert
+ * that refusal into the same structured per-item error the tool already maps.
+ */
+function editOutcomeError(result) {
+	if (result?.code === "schedule_conflict") {
+		return inputError("schedule_conflict", "该任务在读取后已被修改；请重新 list 获取最新 updatedAt 后再试。");
+	}
+	return inputError("schedule_not_found", "未找到该任务（可能已被删除）。");
+}
+
 /** Stable whole-call error for failures not safe to expose. */
 function internalError() {
 	return { code: "internal_error", message: "自动化任务操作失败。" };
@@ -612,6 +625,7 @@ const CALLER_CODES = ["invalid_input", "subagent_session", "internal_error"];
 function registerAutoTaskTool(ctx) {
 	ctx.tools.register({
 		name: "auto_task",
+		host: "independent",
 		description: DESCRIPTION,
 		parameters: PARAMETERS_SCHEMA,
 		output: {
@@ -657,7 +671,8 @@ function registerAutoTaskTool(ctx) {
 								if (entry.title !== undefined || entry.prompt !== undefined || entry.when !== undefined || entry.target !== undefined || entry.active !== undefined) {
 									throw inputError("invalid_input", `第 ${index + 1} 条修改：remove=true 时不能再带其他字段。`);
 								}
-								await ctx.schedule.edit({ id, action: "delete", ...expected }, agent.session.id, exec?.signal);
+								const result = await ctx.schedule.edit({ id, action: "delete", ...expected }, agent.session.id, exec?.signal);
+								if (result?.deleted !== true) throw editOutcomeError(result);
 								results.push({ index, ok: true, deleted: true });
 								continue;
 							}
@@ -690,8 +705,9 @@ function registerAutoTaskTool(ctx) {
 							if (Object.keys(patch).length === 0) {
 								throw inputError("invalid_input", `第 ${index + 1} 条修改至少要带 title/prompt/when/target/active/remove 之一。`);
 							}
-							const task = await ctx.schedule.edit({ id, action: "update", patch, ...expected }, agent.session.id, exec?.signal);
-							results.push({ index, ok: true, task: modelTask(task) });
+							const result = await ctx.schedule.edit({ id, action: "update", patch, ...expected }, agent.session.id, exec?.signal);
+							if (result === null || typeof result !== "object" || !("kind" in result)) throw editOutcomeError(result);
+							results.push({ index, ok: true, task: modelTask(result) });
 						} catch (error) {
 							results.push(itemError(error, index));
 						}

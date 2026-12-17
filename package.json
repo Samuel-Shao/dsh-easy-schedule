@@ -1,17 +1,20 @@
 {
-  "name": "dsh-auto-task",
-  "version": "1.0.1",
-  "description": "Builds DSH scheduled tasks from plain schedule descriptions in one tool call: compiles once/daily/weekly/interval/cron rules, creates tasks in batch, and cleans up ended tasks.",
+  "name": "dsh-easy-schedule",
+  "version": "1.1.0",
+  "description": "DSH 0.3 compatible fork of dsh-auto-task. Builds DSH scheduled tasks from plain schedule descriptions in one tool call: compiles once/daily/weekly/interval/cron rules, creates tasks in batch, and cleans up ended tasks.",
   "type": "module",
   "license": "MIT",
   "author": "runweok",
+  "contributors": [
+    "Samuel-Shao"
+  ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/runweok/dsh-auto-task.git"
+    "url": "git+https://github.com/Samuel-Shao/dsh-easy-schedule.git"
   },
-  "homepage": "https://github.com/runweok/dsh-auto-task#readme",
+  "homepage": "https://github.com/Samuel-Shao/dsh-easy-schedule#readme",
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+    "dsh": ">=0.3.0-0 <0.4.0-0"
   },
   "exports": {
     ".": "./index.js",
